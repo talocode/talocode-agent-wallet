@@ -42,7 +42,11 @@ async function main() {
     return;
   }
 
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
+  const pool = new pg.Pool({
+    connectionString: databaseUrl,
+    max: 1,
+    options: "-c search_path=public",
+  });
   const client = await pool.connect();
   try {
     await client.query(
