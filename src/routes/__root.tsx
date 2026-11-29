@@ -12,7 +12,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "description", content: "Financial infrastructure for AI agents. Solana Devnet wallets, spending policies, and owner-signed payments." },
       { title: "Talocode Agent Wallet" },
-      { name: "theme-color", content: "#10140f" },
+      { name: "theme-color", content: "#0a0a0a" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: publicFile("/favicon.svg") },
