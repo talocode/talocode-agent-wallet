@@ -3,10 +3,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { authClient, authEnabled, GROK_PROVIDERS, signIn } from "@/lib/auth/client";
 import { Button, Field, messageOf, Notice, TextInput } from "@/components/ui";
 
-export const Route = createFileRoute("/login")({ component: Login });
+export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const redirect = typeof search.redirect === "string" && search.redirect.startsWith("/") && !search.redirect.startsWith("//") ? search.redirect : "";
+    return redirect ? { redirect } : {};
+  },
+  component: Login,
+});
 
 function Login() {
   const navigate = useNavigate();
+  const { redirect } = Route.useSearch();
   const [mode, setMode] = useState<"in" | "up">("up");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,7 +33,8 @@ function Login() {
         const result = await authClient.signIn.email({ email, password, callbackURL: "/app" });
         if (result.error) throw new Error(result.error.message || "Could not sign in.");
       }
-      await navigate({ to: "/app" });
+      if (redirect) window.location.assign(redirect);
+      else await navigate({ to: "/app" });
     } catch (cause) {
       setError(messageOf(cause));
     } finally {

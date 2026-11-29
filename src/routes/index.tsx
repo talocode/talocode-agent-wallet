@@ -12,6 +12,7 @@ const surfaces = [
   ["npm", "@talocode/agent-wallet", "Packaged SDK, CLI, and MCP. MIT. The client never holds a key."],
   ["CLI", "talocode-wallet", "health, agents, wallets, policies, payments request. A request is not a signature."],
   ["MCP", "talocode-wallet mcp", "Same tools over stdio. There is no sign_transaction tool."],
+  ["Connector", "/connect", "ChatGPT or Claude gets an expiring grant. Questions read. Actions can request a Devnet payment. The owner still signs."],
   ["API", "GET /api/v1/health", "Public liveness and capabilities. Payments still need a bearer key."],
 ];
 
@@ -64,6 +65,7 @@ function Home() {
           <div className="flex flex-wrap gap-3">
             <Link to="/login" className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-ink">Create a developer account</Link>
             <Link to="/docs" className="inline-flex h-11 items-center rounded-md border border-border px-4 text-sm">Read the quickstart</Link>
+            <Link to="/connect" className="inline-flex h-11 items-center rounded-md border border-border px-4 text-sm">Connect an agent</Link>
           </div>
         </section>
         <section className="grid gap-3 sm:grid-cols-2">
@@ -98,7 +100,9 @@ function Home() {
             <li>Solana Devnet only. Mainnet, Base, and Ethereum are not connected.</li>
             <li>SOL transfers, and SPL transfers of Circle Devnet USDC. Those tokens have no monetary value.</li>
             <li>Every payment, including one inside the policy, needs an owner signature on this device.</li>
+            <li>A payment request returns a sign link. The owner opens it, sees the agent, wallet, recipient, and amount, then signs on this device.</li>
             <li>One package: npm client, CLI, MCP server, and the hosted REST API. None of them can sign.</li>
+            <li>ChatGPT and Claude can connect from a phone. The grant expires. You still sign.</li>
           </ul>
         </section>
       </main>

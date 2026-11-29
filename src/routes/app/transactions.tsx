@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { agentsFn, createTransactionFn, refreshFn, transactionsFn, walletsFn } from "@/lib/wallet/fns";
 import { money } from "@/lib/wallet/policy";
 import { Button, Field, messageOf, Notice, Panel, TextInput } from "@/components/ui";
@@ -22,6 +22,7 @@ function TransactionsPage() {
   const [to, setTo] = useState("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [signId, setSignId] = useState("");
 
   function load(next?: { agentId?: string; token?: string; status?: string; from?: string; to?: string }) {
     const data = next ?? { agentId, token: filterToken, status, from, to };
@@ -39,6 +40,7 @@ function TransactionsPage() {
     setNote("");
     try {
       const created = await createTransactionFn({ data: { agentId, walletId, recipient, amount, token, idempotencyKey } });
+      setSignId(created.transaction.id);
       setNote(created.replayed ? "Returned the existing payment for that idempotency key." : ("reason" in created.transaction ? created.transaction.reason : "Waiting for your signature."));
       load({});
     } catch (cause) {
@@ -76,6 +78,7 @@ function TransactionsPage() {
         </form>
       </Panel>
       {note && <Notice>{note}</Notice>}
+      {signId && <p className="text-sm"><Link to="/sign/$txId" params={{ txId: signId }} className="text-primary">Open the sign link</Link></p>}
       {error && <Notice tone="bad">{error}</Notice>}
       <div className="grid gap-2 sm:grid-cols-4">
         <TextInput placeholder="Status" value={status} onChange={(event) => setStatus(event.target.value)} />
@@ -95,6 +98,7 @@ function TransactionsPage() {
                 <td className="max-w-40 truncate">{tx.recipient}</td>
                 <td>
                   {tx.status}
+                  {tx.status === "awaiting_approval" && <Link to="/sign/$txId" params={{ txId: tx.id }} className="ml-2 text-primary">Sign</Link>}
                   {tx.error ? ` · ${tx.error}` : ""}
                   {tx.status === "submitted" && <button className="ml-2 text-primary" type="button" onClick={() => void refreshFn({ data: tx.id }).then(() => load())}>Refresh</button>}
                 </td>

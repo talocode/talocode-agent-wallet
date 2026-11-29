@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { getSql } from "@/lib/db";
-import { comparableLamports, decidePolicy, decimalsFor, NETWORK, parseLamports, type TokenSymbol } from "./policy.ts";
+import { comparableLamports, decidePolicy, decimalsFor, money, NETWORK, parseLamports, type TokenSymbol } from "./policy.ts";
+import { signPath } from "./sign-link.ts";
 import {
   addressUrl,
   assertAddress,
@@ -126,6 +127,42 @@ export async function assignWallet(userId: string, walletId: string, agentId: st
   const rows = await sql`update wallets set agent_id = ${agentId} where id = ${walletId} and user_id = ${userId} returning id`;
   if (!rows[0]) throw new Error("Wallet not found.");
   await audit(userId, "wallet.assigned", walletId);
+}
+
+export async function paymentCard(userId: string, txId: string) {
+  const sql = await getSql();
+  const rows = await sql<{
+    id: string;
+    recipient: string;
+    amount_lamports: string;
+    token: string;
+    network: string;
+    status: string;
+    signature: string | null;
+    error: string | null;
+    agent_name: string | null;
+    public_key: string | null;
+  }>`select t.id, t.recipient, t.amount_lamports, t.token, t.network, t.status, t.signature, t.error, a.name as agent_name, w.public_key
+    from transactions t
+    left join agents a on a.id = t.agent_id and a.user_id = t.user_id
+    left join wallets w on w.id = t.wallet_id and w.user_id = t.user_id
+    where t.id = ${txId} and t.user_id = ${userId}`;
+  const row = rows[0];
+  if (!row) throw new Error("That payment is not on this account.");
+  return {
+    id: row.id,
+    agent: row.agent_name ?? "Removed agent",
+    wallet: row.public_key ?? "",
+    recipient: row.recipient,
+    amount: money(String(row.amount_lamports), row.token),
+    token: row.token,
+    network: row.network,
+    status: row.status,
+    signature: row.signature,
+    error: row.error,
+    explorer: row.signature ? explorerUrl(row.signature) : null,
+    signPath: signPath(row.id),
+  };
 }
 
 export async function getTransaction(userId: string, txId: string) {
@@ -263,7 +300,7 @@ export async function createTransaction(userId: string, input: {
         && prior[0].token === input.token
         && String(prior[0].amount_lamports) === amount.toString();
       if (!same) throw new Error("This idempotency key was already used for a different payment.");
-      return { transaction: prior[0], replayed: true };
+      return { transaction: prior[0], replayed: true, signPath: signPath(prior[0].id) };
     }
   }
   const agents = await sql<Agent>`select id, name, description, status, created_at from agents where id = ${input.agentId} and user_id = ${userId}`;
@@ -301,7 +338,7 @@ export async function createTransaction(userId: string, input: {
   const txId = id();
   await sql`insert into transactions (id, user_id, agent_id, wallet_id, recipient, amount_lamports, token, network, status, idempotency_key) values (${txId}, ${userId}, ${agent.id}, ${wallet.id}, ${input.recipient}, ${amount.toString()}, ${input.token}, ${NETWORK}, ${"awaiting_approval"}, ${idempotencyKey})`;
   await audit(userId, "transaction.requested", txId);
-  return { transaction: { id: txId, status: "awaiting_approval", reason: decision.reason }, replayed: false };
+  return { transaction: { id: txId, status: "awaiting_approval", reason: decision.reason }, replayed: false, signPath: signPath(txId) };
 }
 
 export async function listTransactions(userId: string, filter: { agentId?: string; token?: string; status?: string; from?: string; to?: string }) {

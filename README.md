@@ -65,7 +65,7 @@ const agents = await client.agents.list();
 
 ## MCP
 
-See [mcp/README.md](mcp/README.md). `node mcp/server.mjs` and `talocode-wallet mcp` are the same server. It can request a payment. It cannot sign, export a key, or submit a signature.
+See [mcp/README.md](mcp/README.md). `node mcp/server.mjs` and `talocode-wallet mcp` are the same local server. ChatGPT and Claude use the remote server at `POST /mcp`. An unsigned call returns 401 so the assistant opens `/connect`. A payment request returns a sign link. The owner signs there. A grant expires, and nothing here can sign.
 
 ## Environment
 

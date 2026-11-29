@@ -11,6 +11,7 @@ const links = [
   ["Approvals", "/app/approvals"],
   ["Policies", "/app/policies"],
   ["API keys", "/app/keys"],
+  ["Connect", "/connect"],
   ["Developers", "/docs"],
   ["Settings", "/app/settings"],
 ] as const;
@@ -32,7 +33,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3">
           {links.map(([label, href]) => {
-            const active = href === "/docs" ? path.startsWith("/docs") : path === href;
+            const active = href === "/docs" ? path.startsWith("/docs") : href === "/connect" ? path.startsWith("/connect") : path === href;
             return (
               <Link key={href} to={href} className={`shrink-0 rounded-md px-3 py-2 text-sm ${active ? "bg-primary text-primary-ink" : "text-muted"}`}>
                 {label}

@@ -26,4 +26,4 @@ The network value is fixed to `solana-devnet`. The policy rejects anything else.
 
 The publishable package is `packages/agent-wallet` (`@talocode/agent-wallet`). The CLI is `talocode-wallet`. The MCP server is that package, also started by `mcp/server.mjs`. The in-app TypeScript client is `src/sdk/client.ts` and speaks the same routes.
 
-`GET /api/v1/health` and `GET /api/v1/capabilities` are public. They do not call Devnet. Every other route still needs a bearer key. None of these clients can sign. The package can be packed locally. A registry publish is a separate step and is not claimed here.
+`GET /api/v1/health` and `GET /api/v1/capabilities` are public. They do not call Devnet. Every other REST route still needs a bearer key. `POST /mcp` is the remote connector: no bearer returns 401 with OAuth discovery, and `/connect` mints a `cg_` grant that is questions or actions and expires. `request_payment` returns `signUrl`. The owner signs on that page. None of these clients can sign. The package can be packed locally. A registry publish is a separate step and is not claimed here.

@@ -20,8 +20,8 @@ export function publicCapabilities() {
     version: AGENT_WALLET_VERSION,
     network: "solana-devnet",
     package: "@talocode/agent-wallet",
-    surfaces: ["npm", "cli", "sdk", "mcp", "api"],
-    public: ["GET /api/v1/health", "GET /api/v1/capabilities"],
+    surfaces: ["npm", "cli", "sdk", "mcp", "api", "connector"],
+    public: ["GET /api/v1/health", "GET /api/v1/capabilities", "POST /mcp"],
     authenticated: [
       "GET /api/v1/agents",
       "POST /api/v1/agents",
@@ -46,6 +46,12 @@ export function publicCapabilities() {
       "GET /api/v1/network",
     ],
     cannot: ["sign a transaction", "export a private key", "send mainnet"],
-    auth: "Authorization: Bearer tk_...",
+    auth: "Authorization: Bearer tk_... or a connector grant cg_...",
+    connector: {
+      url: "/mcp",
+      consent: "/connect",
+      scopes: ["questions", "actions"],
+      note: "A grant expires. questions reads. actions can request a payment and get a sign link. The owner still signs.",
+    },
   };
 }

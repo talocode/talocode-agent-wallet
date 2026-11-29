@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { rejectFn, transactionsFn } from "@/lib/wallet/fns";
 import { money } from "@/lib/wallet/policy";
 import { SignPanel } from "@/components/sign-panel";
@@ -34,6 +34,7 @@ function ApprovalsPage() {
           <p className="text-sm text-muted">{tx.network} · agent {tx.agent_id} · wallet {tx.wallet_id}</p>
           <div className="flex gap-2">
             <Button type="button" tone="ghost" onClick={() => setOpen(open === tx.id ? "" : tx.id)}>Review and sign</Button>
+            <Link to="/sign/$txId" params={{ txId: tx.id }} className="inline-flex h-11 items-center text-sm text-primary">Sign link</Link>
             <Button type="button" tone="ghost" onClick={() => void rejectFn({ data: tx.id }).then(load).catch((cause) => setError(messageOf(cause)))}>Reject</Button>
           </div>
           {open === tx.id && <SignPanel txId={tx.id} onDone={(explorer, status) => { setNote(`${status}${explorer ? `. ${explorer}` : ""}`); setOpen(""); load(); }} />}

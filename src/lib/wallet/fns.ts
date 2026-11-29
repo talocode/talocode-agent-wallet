@@ -2,8 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { clusterStatus } from "./solana.server";
 import {
-  airdrop,
+  createConnectorGrant,
+  issueOauthCode,
+  listConnectorGrants,
+  revokeConnectorGrant,
+} from "./connector.server.ts";
+import { parseHours, parseScope } from "./connector-scope.ts";
+import {
   assignWallet,
+  airdrop,
   createAgent,
   createApiKey,
   createTransaction,
@@ -17,6 +24,7 @@ import {
   listWallets,
   overview,
   prepareTransaction,
+  paymentCard,
   refreshTransaction,
   rejectTransaction,
   reviewTransaction,
@@ -172,6 +180,11 @@ export const createTransactionFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context, data }) => createTransaction(context.userId, data));
 
+export const paymentCardFn = createServerFn({ method: "POST" })
+  .validator((id: string) => text(id, 80))
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }) => paymentCard(context.userId, data));
+
 export const rejectFn = createServerFn({ method: "POST" })
   .validator((id: string) => text(id, 80))
   .middleware([authMiddleware])
@@ -233,6 +246,59 @@ export const auditFn = createServerFn({ method: "GET" })
 export const usageFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => usage(context.userId));
+
+export const connectorGrantsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => listConnectorGrants(context.userId));
+
+export const createConnectorGrantFn = createServerFn({ method: "POST" })
+  .validator((input: { name: string; scope: string; hours: number }) => ({
+    name: text(input?.name, 40),
+    scope: parseScope(input?.scope),
+    hours: parseHours(input?.hours),
+  }))
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }) => {
+    if (data.name.length < 2) throw new Error("Name the grant.");
+    return createConnectorGrant(context.userId, data.name, data.scope, data.hours);
+  });
+
+export const revokeConnectorGrantFn = createServerFn({ method: "POST" })
+  .validator((id: string) => text(id, 80))
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }) => {
+    await revokeConnectorGrant(context.userId, data);
+    return { ok: true };
+  });
+
+export const approveConnectorFn = createServerFn({ method: "POST" })
+  .validator((input: { clientId: string; redirectUri: string; codeChallenge: string; codeChallengeMethod?: string; scope: string; hours: number; state: string }) => {
+    const method = text(input?.codeChallengeMethod, 16);
+    if (method && method !== "S256") throw new Error("PKCE S256 is required.");
+    return {
+      clientId: text(input?.clientId, 80),
+      redirectUri: text(input?.redirectUri, 500),
+      codeChallenge: text(input?.codeChallenge, 128),
+      scope: parseScope(input?.scope),
+      hours: parseHours(input?.hours),
+      state: text(input?.state, 500),
+    };
+  })
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }) => {
+    const code = await issueOauthCode({
+      userId: context.userId,
+      clientId: data.clientId,
+      redirectUri: data.redirectUri,
+      codeChallenge: data.codeChallenge,
+      scope: data.scope,
+      hours: data.hours,
+    });
+    const url = new URL(data.redirectUri);
+    url.searchParams.set("code", code);
+    if (data.state) url.searchParams.set("state", data.state);
+    return { redirect: url.toString() };
+  });
 
 export const reviewFn = createServerFn({ method: "POST" })
   .validator((id: string) => text(id, 80))

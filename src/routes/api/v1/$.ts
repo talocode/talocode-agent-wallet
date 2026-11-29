@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { publicCapabilities, publicHealth } from "@/lib/wallet/public-api";
+import { originBase, signUrl } from "@/lib/wallet/sign-link";
 import { clusterStatus } from "@/lib/wallet/solana.server";
 import {
   assignWallet,
@@ -112,7 +113,7 @@ async function dispatch(userId: string, method: string, route: string[], body: R
       token,
       idempotencyKey: idempotencyKey || str(body, "idempotencyKey") || null,
     });
-    return json(created, created.replayed ? 200 : 201);
+    return json({ ...created, signUrl: signUrl(originBase(url), created.transaction.id) }, created.replayed ? 200 : 201);
   }
   if (a === "transactions" && b && c === "approve" && method === "POST") return json(await reviewTransaction(userId, b));
   if (a === "transactions" && b && c === "reject" && method === "POST") {

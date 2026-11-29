@@ -13,7 +13,7 @@ test("public health does not pretend to reach Devnet", () => {
 
 test("capabilities name the four surfaces and refuse signing", () => {
   const catalog = publicCapabilities();
-  assert.deepEqual(catalog.surfaces, ["npm", "cli", "sdk", "mcp", "api"]);
+  assert.deepEqual(catalog.surfaces, ["npm", "cli", "sdk", "mcp", "api", "connector"]);
   assert.ok(catalog.public.includes("GET /api/v1/health"));
   assert.ok(catalog.authenticated.includes("POST /api/v1/transactions"));
   assert.ok(catalog.cannot.includes("sign a transaction"));
